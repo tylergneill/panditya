@@ -22,17 +22,20 @@
     <p>Add this anywhere in your page:</p>
     <pre><code>&lt;script src="https://panditya.info/widget.js" async&gt;&lt;/script&gt;</code></pre>
 
-    <h2>Point to authors and works</h2>
+    <h2>Point to authors, works and collections</h2>
     <p>
       Mark names with their Pandit ID, and a click opens the widget on them.
       Try it: the Nyāyasāra of Bhāsarvajña,
       <span data-panditya-work="89000">Nyāyasāra</span>;
       the author <span data-panditya-author="85352">Abhinavagupta</span>;
-      or a search for <span data-panditya-search="Kālidāsa">Kālidāsa</span>.
+      a search for <span data-panditya-search="Kālidāsa">Kālidāsa</span>;
+      or a whole SETI collection, <span data-panditya-collection="Muktabodha KSTS">Muktabodha KSTS</span>
+      (by its name as on the <a href="{{ url_for('seti') }}">SETI page</a>).
     </p>
     <pre><code>&lt;span data-panditya-work="89000"&gt;Nyāyasāra&lt;/span&gt;
 &lt;span data-panditya-author="85352"&gt;Abhinavagupta&lt;/span&gt;
-&lt;span data-panditya-search="Kālidāsa"&gt;Kālidāsa&lt;/span&gt;</code></pre>
+&lt;span data-panditya-search="Kālidāsa"&gt;Kālidāsa&lt;/span&gt;
+&lt;span data-panditya-collection="Muktabodha KSTS"&gt;Muktabodha KSTS&lt;/span&gt;</code></pre>
     <p>
       Pages that already link to Pandit records can have those links open the widget instead,
       by adding <code>data-pandit-links="true"</code> to the script tag.
@@ -48,7 +51,7 @@
       <li><code>data-pandit-links="true"</code>: links to Pandit records open the widget.</li>
     </ul>
     <p>From your own script:</p>
-    <pre><code>Panditya.open({ works: '89000' })        // or authors, ids (either kind), search
+    <pre><code>Panditya.open({ works: '89000' })        // or authors, ids (either kind), collections, search
 Panditya.open({ authors: '85352', size: 'large' })
 Panditya.expand(); Panditya.shrink(); Panditya.close();</code></pre>
 {% endblock %}

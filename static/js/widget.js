@@ -2,7 +2,8 @@
  * The small view of the Pāṇḍitya widget (templates/widget.html).
  *
  * Deliberately minimal: one search box, and the chosen author or work with its
- * direct connections (1 hop). Clicking a name in the graph moves there. Anything
+ * direct connections (1 hop), or a SETI collection's works with their authors
+ * (0 hops, as the full app shows a collection). Clicking a name in the graph moves there. Anything
  * more (hops, Don't expand, the details panel...) is the expanded view, which is
  * the full app; widget-loader.js switches between the two.
  *
@@ -10,6 +11,7 @@
  *   /widget?works=89000        a work
  *   /widget?authors=85352      an author
  *   /widget?ids=89000          a Pandit ID of either kind (e.g. from a Pandit link)
+ *   /widget?collection=GRETIL  a SETI collection
  *   /widget?q=Kālidāsa         a search, with its results open
  *
  * After every change the page tells the embedding site which graph is showing
@@ -19,11 +21,15 @@ import { searchEntities, fetchGraph, fetchLabels } from './api.js';
 import { ChipSearch } from './chip-search.js';
 import { GraphView } from './graph-view.js';
 import { PANDIT_NODE_URL } from './panel.js';
-import { emptyState, stateToRequest, stateToUrl } from './state.js';
+import { emptyState, stateToRequest, stateToUrl, collectionCenter } from './state.js';
 import { tellEmbedder } from './embed.js';
+import { withCollections } from './collections.js';
 
-/** The hops the small view always shows. */
+/** The hops the small view shows around an author or work. */
 export const WIDGET_HOPS = 1;
+
+/** A collection is shown as its works and their authors, with nothing beyond. */
+const hopsFor = entity => (entity?.type === 'collection' ? 0 : WIDGET_HOPS);
 
 const $ = id => document.getElementById(id);
 
@@ -35,7 +41,7 @@ const widget = {
 };
 window.pandityaWidget = widget; // for tests and debugging
 
-/** The one author or work on show, as {id, type, name}; null when nothing is. */
+/** The one author, work or collection on show, as {id, type, name}; null when nothing is. */
 const current = () => widget.state.centers[0] || null;
 
 const view = new GraphView({
@@ -51,9 +57,9 @@ new ResizeObserver(() => view.resize()).observe($('widget-graph'));
 
 const search = new ChipSearch({
   root: $('widget-search'),
-  search: (query, signal) => searchEntities(query, { signal }),
-  label: 'Search authors and works',
-  placeholder: 'Search authors and works…',
+  search: withCollections((query, signal) => searchEntities(query, { signal }), window.setiCollections || []),
+  label: 'Search authors, works and SETI collections',
+  placeholder: 'Search authors, works, collections…',
   // One at a time: a new pick replaces the old one.
   onChange: items => show(items.at(-1) || null),
 });
@@ -61,7 +67,7 @@ widget.search = search;
 
 /** Show `entity` ({id, type, name}) and its connections, or the empty view for null. */
 async function show(entity) {
-  widget.state = { ...emptyState(WIDGET_HOPS), centers: entity ? [entity] : [] };
+  widget.state = { ...emptyState(hopsFor(entity)), centers: entity ? [entity] : [] };
   search.setItems(entity ? [entity] : []);
   updateFooter();
   tellEmbedder(stateToUrl(widget.state));
@@ -96,13 +102,14 @@ function setStatus(text) {
   box.hidden = !text;
 }
 
-/** The footer names what's on show and links to its Pandit record. */
+/** The footer names what's on show and links to its Pandit record (collections have none). */
 function updateFooter() {
   const entity = current();
   const link = $('widget-pandit');
-  $('widget-current').textContent = entity ? entity.name : '';
-  link.hidden = !entity;
-  if (entity) {
+  const collection = entity?.type === 'collection';
+  $('widget-current').textContent = !entity ? '' : collection ? `${entity.name} (SETI collection)` : entity.name;
+  link.hidden = !entity || collection;
+  if (entity && !collection) {
     link.href = PANDIT_NODE_URL + entity.id;
     link.title = `${entity.name} on panditproject.org`;
   }
@@ -114,6 +121,13 @@ async function start(params) {
   const first = (p.works || []).map(id => ({ id, type: 'work' }))[0]
     || (p.authors || []).map(id => ({ id, type: 'author' }))[0]
     || (p.ids || []).map(id => ({ id }))[0];
+
+  // A collection needs no lookup: the server checked its name.
+  const collection = (p.collections || [])[0];
+  if (!first && collection) {
+    await show(collectionCenter(collection));
+    return;
+  }
 
   if (first) {
     // Names (and, for a bare Pandit ID, the type) come from the server.

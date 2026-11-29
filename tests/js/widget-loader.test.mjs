@@ -198,3 +198,24 @@ test('included twice, it still adds one button', t => {
   page.document.body.append(script);
   assert.equal(page.document.querySelectorAll('#panditya-widget').length, 1);
 });
+
+test('a SETI collection opens small on the collection, and expands to it at 0 hops', t => {
+  const page = hostPage(t, {
+    body: '<span id="c" data-panditya-collection="Muktabodha KSTS">KSTS</span>',
+    attrs: { 'data-launcher': 'false' },
+  });
+  page.click(page.document.getElementById('c'));
+  assert.equal(page.src(), `${BASE}/widget?collection=Muktabodha+KSTS`);
+  page.click(page.tool('size'));
+  assert.equal(page.src(), `${BASE}/view?collection=Muktabodha%20KSTS&hops=0`);
+  page.click(page.tool('size'));
+  assert.equal(page.src(), `${BASE}/widget?collection=Muktabodha+KSTS`, 'small again, on the collection');
+
+  // From the script API, and straight to the large view.
+  page.window.Panditya.close();
+  page.window.Panditya.open({ collections: ['GRETIL'], size: 'large' });
+  assert.equal(page.window.Panditya.size, 'large');
+  assert.equal(page.src(), `${BASE}/view?collection=GRETIL&hops=0`);
+  page.click(page.tool('newtab'));
+  assert.equal(page.opened.at(-1)[0], `${BASE}/view?collection=GRETIL&hops=0`);
+});

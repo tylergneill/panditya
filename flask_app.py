@@ -729,7 +729,8 @@ WIDGET_QUERY_MAX = 200
 def widget():
     """
     The widget's small view: one search and a 1-hop graph.
-    Starts from ?works=, ?authors= or ?ids= (Pandit IDs of either kind), or ?q= (a search).
+    Starts from ?works=, ?authors= or ?ids= (Pandit IDs of either kind),
+    ?collection= (a SETI collection's works and their authors), or ?q= (a search).
     """
     lists = {}
     for key in ('works', 'authors', 'ids'):
@@ -738,8 +739,12 @@ def widget():
         if err is not None:
             return err, 400
         lists[key] = [x for x in (value or '').strip().split(',') if x]
+    collections = [c for c in request.args.get('collection', '').split(',') if c]
+    unknown = [c for c in collections if c not in VALID_COLLECTIONS]
+    if unknown:
+        return {"error": f"Invalid collection: {', '.join(unknown)}. Valid options: {sorted(VALID_COLLECTIONS)}"}, 400
     query = request.args.get('q', '').strip()[:WIDGET_QUERY_MAX]
-    return render_template('widget.html', widget_params={**lists, 'q': query})
+    return render_template('widget.html', widget_params={**lists, 'collections': collections, 'q': query})
 
 
 @app.route('/widget.js')

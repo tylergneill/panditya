@@ -28,8 +28,9 @@
  *   <span data-panditya-work="89000">Nyāyasāra</span>
  *   <span data-panditya-author="85352">Abhinavagupta</span>
  *   <span data-panditya-search="Kālidāsa">Kālidāsa</span>
+ *   <span data-panditya-collection="GRETIL">GRETIL</span>   (a SETI collection)
  *
- * Script API: window.Panditya.open({works, authors, ids, search, size}),
+ * Script API: window.Panditya.open({works, authors, ids, collections, search, size}),
  * .expand(), .shrink(), .close().
  *
  * Plain ES2017 with no imports or build step, so it runs as a classic script
@@ -52,6 +53,7 @@
   var STATE_MESSAGE = 'panditya:state';
   var PANDIT_LINK = /^https?:\/\/(?:www\.)?panditproject\.org\/node\/(\d+)\/?(?:[?#].*)?$/;
   var ID = /^\d+$/;
+  var MARKED = '[data-panditya-work],[data-panditya-author],[data-panditya-collection],[data-panditya-search]';
 
   // --- State ------------------------------------------------------------------
 
@@ -69,32 +71,47 @@
       .filter(function (x) { return ID.test(x); });
   }
 
-  /** The small view's address for a start ({works, authors, ids, search}). */
+  /** SETI collection names (e.g. "Muktabodha KSTS"); Pāṇḍitya checks them. */
+  function collectionList(value) {
+    return (Array.isArray(value) ? value : value ? String(value).split(',') : [])
+      .map(function (x) { return String(x).trim(); })
+      .filter(function (x) { return x && x.length <= 100; });
+  }
+
+  /** The small view's address for a start ({works, authors, ids, collections, search}). */
   function widgetUrl(start) {
     var q = new URLSearchParams();
     var works = idList(start.works), authors = idList(start.authors), ids = idList(start.ids);
+    var collections = collectionList(start.collections);
     if (works.length) q.set('works', works[0]);
     else if (authors.length) q.set('authors', authors[0]);
     else if (ids.length) q.set('ids', ids[0]);
+    else if (collections.length) q.set('collection', collections[0]);
     else if (start.search) q.set('q', String(start.search).slice(0, 200));
     var query = q.toString();
     return BASE + '/widget' + (query ? '?' + query : '');
   }
 
-  /** The small view's address for a Pāṇḍitya path ('/view?works=...'): its first author or work. */
+  /** The small view's address for a Pāṇḍitya path ('/view?works=...'): its first author, work or collection. */
   function widgetUrlForPath(path) {
     var q = new URL(path, BASE).searchParams;
-    return widgetUrl({ works: q.get('works'), authors: q.get('authors') });
+    return widgetUrl({ works: q.get('works'), authors: q.get('authors'), collections: q.get('collection') });
   }
 
-  /** A Pāṇḍitya path for a start, for the expanded view and new tabs. */
+  /**
+   * A Pāṇḍitya path for a start, for the expanded view and new tabs. A
+   * collection on its own is shown at 0 hops (its works and their authors), as
+   * Pāṇḍitya's own collection links do; anything else at 1 hop.
+   */
   function pathFor(start) {
     var works = idList(start.works), authors = idList(start.authors);
-    if (!works.length && !authors.length) return '/';
+    var collections = collectionList(start.collections);
+    if (!works.length && !authors.length && !collections.length) return '/';
     var parts = [];
+    if (collections.length) parts.push('collection=' + collections.map(encodeURIComponent).join(','));
     if (authors.length) parts.push('authors=' + authors.join(','));
     if (works.length) parts.push('works=' + works.join(','));
-    parts.push('hops=1');
+    parts.push(works.length || authors.length ? 'hops=1' : 'hops=0');
     return '/view?' + parts.join('&');
   }
 
@@ -230,8 +247,9 @@
     start = start || {};
     var u = ensureUi();
     if (size === 'closed') lastFocus = document.activeElement;
-    var target = idList(start.works).length || idList(start.authors).length || idList(start.ids).length || start.search;
-    var lookup = !idList(start.works).length && !idList(start.authors).length && target;
+    var named = idList(start.works).length || idList(start.authors).length || collectionList(start.collections).length;
+    var target = named || idList(start.ids).length || start.search;
+    var lookup = !named && target;
     var wanted = start.size === 'large' && !lookup ? 'large'
       : start.size ? 'small'
       : size === 'large' ? 'large' : 'small';
@@ -289,13 +307,14 @@
   // --- Marked names and Pandit links ---------------------------------------------------
 
   function startFromElement(target) {
-    var marked = target.closest('[data-panditya-work],[data-panditya-author],[data-panditya-search]');
+    var marked = target.closest(MARKED);
     if (marked) {
       return {
         element: marked,
         start: {
           works: marked.getAttribute('data-panditya-work'),
           authors: marked.getAttribute('data-panditya-author'),
+          collections: marked.getAttribute('data-panditya-collection'),
           search: marked.getAttribute('data-panditya-search'),
         },
       };
@@ -320,7 +339,7 @@
 
   // Marked names that aren't links still need to work from the keyboard.
   function markNames(root) {
-    var marked = (root || document).querySelectorAll('[data-panditya-work],[data-panditya-author],[data-panditya-search]');
+    var marked = (root || document).querySelectorAll(MARKED);
     Array.prototype.forEach.call(marked, function (node) {
       if (node.closest('a[href], button')) return;
       if (!node.hasAttribute('tabindex')) node.setAttribute('tabindex', '0');

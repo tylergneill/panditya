@@ -403,15 +403,20 @@ class TestWidget:
         r = client.get("/widget?works=89000&ids=&q=K%C4%81lid%C4%81sa")
         assert r.status_code == 200
         assert self.widget_params(r.get_data(as_text=True)) == {
-            "works": ["89000"], "authors": [], "ids": [], "q": "Kālidāsa"}
+            "works": ["89000"], "authors": [], "ids": [], "collections": [], "q": "Kālidāsa"}
 
     def test_small_view_with_nothing_asked(self, client):
         params = self.widget_params(client.get("/widget").get_data(as_text=True))
-        assert params == {"works": [], "authors": [], "ids": [], "q": ""}
+        assert params == {"works": [], "authors": [], "ids": [], "collections": [], "q": ""}
 
     @pytest.mark.parametrize("query", ["works=89000x", "authors=1;2", "ids=%3Cscript%3E"])
     def test_small_view_rejects_ids_that_are_not_numbers(self, client, query):
         assert client.get(f"/widget?{query}").status_code == 400
+
+    def test_small_view_takes_a_collection(self, client):
+        params = self.widget_params(client.get("/widget?collection=Muktabodha%20KSTS").get_data(as_text=True))
+        assert params["collections"] == ["Muktabodha KSTS"]
+        assert client.get("/widget?collection=NoSuchCollection").status_code == 400
 
     def test_a_long_search_is_cut_short(self, client):
         params = self.widget_params(client.get("/widget?q=" + "a" * 500).get_data(as_text=True))

@@ -7,7 +7,9 @@ import * as d3 from 'd3';
 
 import { makeDom, sleep, key } from './helpers/dom.mjs';
 import { recordingContext } from './helpers/canvas.mjs';
-import { fakeFetch } from './helpers/fake-api.mjs';
+import { fakeFetch, COLLECTIONS } from './helpers/fake-api.mjs';
+
+const SETI_COLLECTIONS = Object.entries(COLLECTIONS).map(([name, works]) => ({ name, works: works.length }));
 
 const TEMPLATE = readFileSync(new URL('../../templates/widget.html', import.meta.url), 'utf8');
 
@@ -20,9 +22,12 @@ let run = 0;
 async function openWidget(t, params = {}, { embedded = false } = {}) {
   const html = TEMPLATE
     .replace(/\{\{\s*url_for\([^}]*\)\s*\}\}/g, '#')
-    .replace(/\{\{\s*widget_params\|tojson\s*\}\}/, JSON.stringify(params));
+    .replace(/\{\{\s*widget_params\|tojson\s*\}\}/, JSON.stringify(params))
+    .replace(/\{\{\s*seti_collections\|tojson\s*\}\}/, JSON.stringify(SETI_COLLECTIONS));
   const { window } = makeDom(html, { url: 'http://localhost/widget' });
-  window.widgetParams = { works: [], authors: [], ids: [], q: '', ...params };
+  // The inline script that sets these doesn't run in jsdom.
+  window.widgetParams = { works: [], authors: [], ids: [], collections: [], q: '', ...params };
+  window.setiCollections = SETI_COLLECTIONS;
   window.HTMLCanvasElement.prototype.getContext = () => recordingContext();
   const messages = [];
   if (embedded) {
@@ -141,4 +146,34 @@ test('inside the widget, every change tells the embedding page what is shown', a
 test('not embedded: no messages', async t => {
   const page = await openWidget(t, { works: ['89000'] });
   assert.equal(page.window.parent, page.window);
+});
+
+test('a SETI collection: its works and their authors, no Pandit link, and it tells the site', async t => {
+  const page = await openWidget(t, { collections: ['GRETIL'] }, { embedded: true });
+  assert.deepEqual(page.fetch.lastGraphRequest(), {
+    authors: [], works: [], hops: 0, exclude_list: [], expand: [], remove: [], collections: ['GRETIL'],
+  });
+  assert.deepEqual(graphIds(page), ['85303', '89000', '89001']);
+  assert.equal(page.$('widget-current').textContent, 'GRETIL (SETI collection)');
+  assert.equal(page.$('widget-pandit').hidden, true);
+  assert.equal(page.messages.at(-1).data.path, '/view?collection=GRETIL&hops=0');
+
+  // Clicking a work moves there, at the usual 1 hop.
+  page.widget.view.onSelect(page.widget.view.getNode('89001'));
+  await until(() => page.fetch.graphCalls().length === 2 && page.widget.graph.nodes.length, 'the work');
+  assert.equal(page.fetch.lastGraphRequest().hops, 1);
+  assert.deepEqual(page.fetch.lastGraphRequest().collections, []);
+  assert.equal(page.$('widget-pandit').hidden, false);
+});
+
+test('collections can be searched for in the small view too', async t => {
+  const page = await openWidget(t);
+  const input = page.$('widget-search').querySelector('input');
+  input.value = 'dc';
+  input.dispatchEvent(new page.window.Event('input', { bubbles: true }));
+  await until(() => page.$('widget-search').querySelectorAll('li[role=option]').length === 1, 'the DCS result');
+  key(page.window, input, 'Enter');
+  await until(() => page.fetch.graphCalls().length === 1 && page.widget.graph.nodes.length, 'DCS');
+  assert.deepEqual(page.fetch.lastGraphRequest().collections, ['DCS']);
+  assert.deepEqual(graphIds(page), ['40377', '40378']);
 });
