@@ -150,15 +150,17 @@
     '.panel.large { inset: 3vh 3vw; width: auto; height: auto; }',
     '.bar { display: flex; align-items: center; gap: 4px; padding: 6px 6px 6px 12px; color: #fff; }',
     '.title { flex: 1; font: 700 16px/1 "Gentium Plus", Georgia, serif; letter-spacing: 0.01em; }',
-    '.tool { min-width: 30px; height: 28px; padding: 0 8px; border-radius: 6px; color: #fff;',
-    '  background: none; border: 1px solid rgba(255, 255, 255, 0.28); font-size: 13px; }',
+    '.tool { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 34px;',
+    '  padding: 0; border-radius: 6px; color: #fff; cursor: pointer;',
+    '  background: none; border: 1px solid rgba(255, 255, 255, 0.28); }',
+    '.tool svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2;',
+    '  stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }',
     '.tool:hover { background: rgba(255, 255, 255, 0.12); }',
     'iframe { flex: 1; width: 100%; border: 0; background: #f5f2ee; }',
     '[hidden] { display: none !important; }',
     '@media (max-width: 600px) {',
     '  .panel.small { left: 0; right: 0; bottom: 0; width: 100%; height: 65vh; border-radius: 12px 12px 0 0; }',
     '  .panel.large { inset: 0; border-radius: 0; }',
-    '  .tool .label { display: none; }',
     '}',
   ].join('\n');
 
@@ -169,9 +171,26 @@
     return node;
   }
 
-  function tool(action, label, symbol) {
+  // Toolbar icons as SVG path data (24x24 grid, drawn as strokes). Unicode glyphs such
+  // as ⤢ render tiny and font-dependent, so the toolbar draws its own icons instead.
+  var ICONS = {
+    expand: 'M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7',
+    shrink: 'M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7',
+    newtab: 'M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3',
+    close: 'M18 6L6 18M6 6l12 12',
+  };
+
+  /** Build a toolbar button showing the named icon; `label` is its tooltip and accessible name. */
+  function tool(action, label, icon) {
     var b = el('button', { type: 'button', class: 'tool', 'data-action': action, title: label, 'aria-label': label });
-    b.append(el('span', { 'aria-hidden': 'true' }, symbol));
+    var NS = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    var path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', ICONS[icon]);
+    svg.append(path);
+    b.append(svg);
     return b;
   }
 
@@ -193,9 +212,9 @@
     var panel = el('div', { class: 'panel small ' + side + (config.launcher ? '' : ' no-launcher'), role: 'dialog', 'aria-label': 'Pāṇḍitya' });
     panel.hidden = true;
     var bar = el('div', { class: 'bar' });
-    var sizeButton = tool('size', 'Expand', '⤢');
+    var sizeButton = tool('size', 'Expand', 'expand');
     bar.append(el('span', { class: 'title' }, 'Pāṇḍitya'), sizeButton,
-      tool('newtab', 'Open at panditya.info', '↗'), tool('close', 'Close', '×'));
+      tool('newtab', 'Open at panditya.info', 'newtab'), tool('close', 'Close', 'close'));
     bar.addEventListener('click', function (e) {
       var b = e.target.closest('button[data-action]');
       if (!b) return;
@@ -233,7 +252,7 @@
     var label = next === 'large' ? 'Make small' : 'Expand';
     u.sizeButton.title = label;
     u.sizeButton.setAttribute('aria-label', label);
-    u.sizeButton.firstChild.textContent = next === 'large' ? '⤡' : '⤢';
+    u.sizeButton.querySelector('path').setAttribute('d', ICONS[next === 'large' ? 'shrink' : 'expand']);
     u.launcher.setAttribute('aria-expanded', String(next !== 'closed'));
   }
 

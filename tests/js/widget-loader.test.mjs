@@ -68,9 +68,12 @@ test('the button opens the small view, and closes it again', t => {
 test('Expand shows the full app on what the small view showed; the other button makes it small again', t => {
   const page = hostPage(t);
   page.window.Panditya.open();
+  const icon = () => page.tool('size').querySelector('svg path').getAttribute('d');
+  const expandIcon = icon();
   page.post({ type: 'panditya:state', path: '/view?works=89000&hops=1' });
   page.click(page.tool('size'));
   assert.equal(page.window.Panditya.size, 'large');
+  assert.notEqual(icon(), expandIcon, 'the size button swaps to the shrink icon');
   assert.equal(page.src(), `${BASE}/view?works=89000&hops=1`);
   assert.equal(page.q('.backdrop').hidden, false);
   assert.equal(page.tool('size').getAttribute('aria-label'), 'Make small');
@@ -79,6 +82,7 @@ test('Expand shows the full app on what the small view showed; the other button 
   page.click(page.tool('size'));
   assert.equal(page.window.Panditya.size, 'small');
   assert.equal(page.src(), `${BASE}/widget?works=89000`);
+  assert.equal(icon(), expandIcon);
 });
 
 test('Open at panditya.info opens what is on show, in a new tab', t => {
