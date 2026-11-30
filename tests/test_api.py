@@ -440,6 +440,13 @@ class TestWidget:
         assert "X-Frame-Options" not in r.headers
         assert "frame-ancestors" not in r.headers.get("Content-Security-Policy", "")
 
+    def test_on_phones_the_page_shows_around_the_widget_and_there_is_one_title(self, client):
+        loader = client.get("/widget.js").get_data(as_text=True)
+        phone = loader[loader.index("@media (max-width: 600px)"):]
+        assert ".panel.small, .panel.small.no-launcher { left: 12px; right: 12px; bottom: 28px;" in phone
+        assert ".panel.large { inset: 20px 12px; }" in phone
+        assert ".panel.large .title { visibility: hidden; }" in phone
+
     def test_demo_page_runs_the_widget_and_shows_how_to_install_it(self, client):
         html = client.get("/widget/demo").get_data(as_text=True)
         assert 'src="/widget.js" data-pandit-links="true"' in html

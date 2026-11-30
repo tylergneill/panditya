@@ -159,8 +159,12 @@
     'iframe { flex: 1; width: 100%; border: 0; background: #f5f2ee; }',
     '[hidden] { display: none !important; }',
     '@media (max-width: 600px) {',
-    '  .panel.small { left: 0; right: 0; bottom: 0; width: 100%; height: 65vh; border-radius: 12px 12px 0 0; }',
-    '  .panel.large { inset: 0; border-radius: 0; }',
+    '  .panel.small, .panel.small.no-launcher { left: 12px; right: 12px; bottom: 28px; width: auto; }',
+    '  .panel.small { height: 65vh; }',
+    '  .panel.small.no-launcher { height: min(540px, calc(100vh - 56px)); }',
+    '  .launcher[aria-expanded="true"] { display: none; }', // it would stick out from under the panel
+    '  .panel.large { inset: 20px 12px; }', // the page stays visible around it, as on wider screens
+    '  .panel.large .title { visibility: hidden; }', // the app's own title (Start over) is right below
     '}',
   ].join('\n');
 
