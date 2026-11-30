@@ -80,9 +80,8 @@ run:
 # same Wi-Fi, or a Parallels VM), and print the addresses to open there.
 # It listens on every interface, so the interactive debugger is off: anyone on
 # the network could otherwise run code through it. Reload on save stays on.
-# Uses its own port so it can run alongside launch.sh (127.0.0.1:5042).
 # macOS may ask once whether Python may accept incoming connections: allow it.
-LAN_PORT ?= 5043
+LAN_PORT ?= 5042
 serve-lan:
 	@echo "Open on a phone (same Wi-Fi):  http://$$(ipconfig getifaddr en0 || ipconfig getifaddr en1):$(LAN_PORT)/"
 	@echo "Open in a Parallels VM:        http://10.211.55.2:$(LAN_PORT)/"
