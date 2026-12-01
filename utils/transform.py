@@ -188,8 +188,9 @@ def create_etext_links():
 
     collection_subtype_labels = {
         'DCS': ('web HTML', 'GitHub (1) CoNLL-U', 'GitHub (2) TXT'),
-        'GRETIL': ('web HTML'),
-        'Muktabodha KSTS': ('web HTML'),
+        'GRETIL': ('web HTML',),
+        'Muktabodha KSTS': ('web HTML', 'GitHub HTML', 'muktalib7 web text'),
+        'Muktabodha': ('web HTML', 'GitHub HTML', 'muktalib7 web text'),
         'SARIT': ('web HTML', 'GitHub XML'),
         'Sanskrit Library and TITUS': ('Skt Lib web HTML', 'TITUS web HTML'),
         'Vātāyana and Pramāṇa NLP': ('Vātāyana web HTML', 'Pramāṇa NLP GitHub'),

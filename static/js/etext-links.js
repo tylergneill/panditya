@@ -41,10 +41,8 @@ export const LABEL_EXTRACTORS = {
     return m ? safeDecode(m[1]) : basename(link);
   },
 
-  'Muktabodha KSTS': link => {
-    const m = link.match(/miri_catalog_number=([^&]+)/); // M00349
-    return m ? m[1] : basename(link);
-  },
+  'Muktabodha KSTS': link => muktabodhaLabel(link),
+  Muktabodha: link => muktabodhaLabel(link),
 
   'UTA Dharmaśāstra': (link, _collection, idx, total) => {
     // Google Docs links -> "Google Doc", numbered if there are several
@@ -66,6 +64,22 @@ export const LABEL_EXTRACTORS = {
     return basename(link);
   },
 };
+
+/**
+ * Muktabodha links of every kind come down to the catalog number (M00349):
+ *   v1 (muktalib7)  ...?hk_file_url=...&miri_catalog_number=M00349
+ *   v2 site         https://muktabodha-digital-library.org/texts/IAST/M00349
+ *   v2 GitHub file  .../content/IAST/M00349%20-%20vasugupta%20...htm
+ */
+function muktabodhaLabel(link) {
+  let m = link.match(/miri_catalog_number=([^&]+)/);
+  if (m) return m[1];
+  m = link.match(/\/texts\/[^/]+\/([^/?#]+)/);
+  if (m) return safeDecode(m[1]);
+  const name = safeDecode(basename(link));
+  m = name.match(/^([A-Z]\d{5})\b/);
+  return m ? m[1] : name;
+}
 
 /** decodeURIComponent that returns its input instead of throwing on bad escapes. */
 function safeDecode(text) {
