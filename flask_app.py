@@ -35,6 +35,10 @@ config_dict = load_config_dict_from_json_file()
 DEFAULT_HOPS = config_dict["hops"]
 
 app = Flask(__name__)
+# Flask sorts JSON object keys by default. That put a work's e-text link
+# types in alphabetical order rather than SETI's column order (Link 1, 2, 3),
+# which the transform writes them in. Keep keys in the order they were built.
+app.json.sort_keys = False
 
 # --- Blueprint setup ---
 api_bp = Blueprint('api', __name__, url_prefix='/api')  # API Blueprint

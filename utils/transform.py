@@ -230,10 +230,16 @@ def create_etext_links():
                     work_id_mapping[work_id][collection_name][subtype].add(link)
 
     for work_id, collections in work_id_mapping.items():
+        # Collections in alphabetical order, as the app has always shown them.
+        for collection_name in sorted(collections):
+            collections[collection_name] = collections.pop(collection_name)
         for collection_name, subtypes in list(collections.items()):  # Convert to list to allow modification
-            # Convert all sets to sorted lists
-            for subtype, links in subtypes.items():
-                work_id_mapping[work_id][collection_name][subtype] = sorted(links)
+            # Link types in SETI's column order (Link 1, 2, 3), whichever row
+            # happened to add them first; each type's links as a sorted list.
+            expected = list(collection_subtype_labels.get(collection_name) or link_types.keys())
+            order = sorted(subtypes, key=lambda s: expected.index(s) if s in expected else len(expected))
+            collections[collection_name] = {subtype: sorted(subtypes[subtype]) for subtype in order}
+            subtypes = collections[collection_name]
 
             # If only one subtype exists, move directly under collection_name
             if len(subtypes) == 1:
