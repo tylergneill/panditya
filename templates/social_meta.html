@@ -1,0 +1,23 @@
+{#- Link-preview tags (Open Graph + Twitter card), included in every page's <head>.
+
+    Scrapers (Slack, iMessage, Facebook, X, LinkedIn, ...) build the card shown for a
+    shared panditya.info link from these; without og:image they guess, or show only
+    the favicon. Every page uses one site-wide screenshot of a network view.
+    A page can set `og_title` before including this; otherwise the card says "Pāṇḍitya".
+
+    URLs must be absolute, so the production origin is spelled out here rather than
+    taken from the request (which may be staging or local). og:url keeps the query
+    string, so a shared /view?... link points at that same network view. -#}
+{%- set og_origin = 'https://panditya.info' -%}
+{%- set og_description = 'Visual exploration of networks of Sanskrit authors and works, built on the Pandit Prosopographical Database of Indic Texts.' -%}
+  <meta name="description" content="{{ og_description }}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Pāṇḍitya">
+  <meta property="og:title" content="{{ og_title | default('Pāṇḍitya') }}">
+  <meta property="og:description" content="{{ og_description }}">
+  <meta property="og:url" content="{{ og_origin }}{{ request.full_path.rstrip('?') }}">
+  <meta property="og:image" content="{{ og_origin }}{{ url_for('static', filename='imgs/og-image.png') }}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="918">
+  <meta property="og:image:alt" content="A Pāṇḍitya network of works and authors around the Mūlamadhyamakakārikās">
+  <meta name="twitter:card" content="summary_large_image">

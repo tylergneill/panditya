@@ -13,6 +13,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}{% endblock %} - Pāṇḍitya</title>
   <link rel="icon" type="image/png" href="{{ url_for('static', filename='imgs/panditya.png') }}">
+  {% set og_title = self.title() ~ ' - Pāṇḍitya' %}
+  {% include 'social_meta.html' %}
   <!-- Gentium Plus for IAST, Noto Serif Devanagari for the odd word in Devanagari. -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
